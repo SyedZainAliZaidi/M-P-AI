@@ -1,275 +1,338 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>M&P Studio AI</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #12293a; margin: 0; padding: 20px; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M&P Studio AI - Analytics & AI Workstation</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #1e222d; color: #e1e4ea; display: flex; height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 320px; background-color: #131722; padding: 20px; border-right: 1px solid #2a2e3d; display: flex; flex-direction: column; gap: 20px; }
+        .main-content { flex: 1; display: flex; flex-direction: column; background-color: #1e222d; overflow: hidden; }
+        
+        .header { height: 65px; background-color: #131722; border-bottom: 1px solid #2a2e3d; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        
+        .btn { background: #2962ff; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn:hover { background: #1e54e4; }
+        .btn-pdf { background: #00b0ff; color: #fff; }
+        .btn-pdf:hover { background: #0091ea; }
+        .btn-danger { background: #e53935; }
+        .btn-danger:hover { background: #c62828; }
 
-  .layout { display: flex; gap: 16px; max-width: 1400px; margin: 0 auto; height: calc(100vh - 40px); }
+        .search-box { display: flex; gap: 6px; }
+        .search-box input { flex: 1; background: #2a2e3d; border: 1px solid #363c4e; color: #fff; padding: 8px 12px; border-radius: 6px; outline: none; font-size: 13px; }
+        .search-box input:focus { border-color: #2962ff; }
 
-  .dashboard { flex: 1.4; background: #4a4d5e; border-radius: 14px; padding: 20px; overflow-y: auto; }
-  .dashboard h2 { color: #f0d9c8; margin: 0 0 4px 0; font-size: 20px; }
-  .dashboard .tagline { color: #d99e79; font-size: 12px; margin-bottom: 18px; }
+        .dashboard-body { flex: 1; display: grid; grid-template-columns: 1.2fr 0.8fr; padding: 20px; gap: 20px; overflow-y: auto; }
+        
+        #pdf-export-region { background: #1e222d; padding: 15px; border-radius: 8px; border: 1px solid #2a2e3d; }
+        
+        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px; }
+        .card { background: #131722; border: 1px solid #2a2e3d; border-radius: 8px; padding: 18px; }
+        .card-title { font-size: 12px; color: #787b86; margin-bottom: 8px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .card-value { font-size: 26px; font-weight: 800; color: #2962ff; }
 
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
-  .kpi { background: #12293a; border-radius: 10px; padding: 12px; text-align: center; }
-  .kpi .num { color: #d99e79; font-size: 22px; font-weight: 700; }
-  .kpi .label { color: #f0d9c8; font-size: 11px; opacity: 0.8; margin-top: 2px; }
+        .chart-container { background: #131722; border: 1px solid #2a2e3d; border-radius: 8px; padding: 20px; height: 320px; margin-bottom: 20px; position: relative; }
 
-  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .chart-box { background: #12293a; border-radius: 10px; padding: 14px; }
-  .chart-box h3 { color: #f0d9c8; font-size: 13px; margin: 0 0 10px 0; font-weight: 600; }
-  .chart-box canvas { max-height: 180px; }
+        .chat-section { background: #131722; border: 1px solid #2a2e3d; border-radius: 8px; display: flex; flex-direction: column; height: 100%; max-height: calc(100vh - 105px); }
+        .chat-header { padding: 14px 18px; border-bottom: 1px solid #2a2e3d; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: space-between; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        
+        .message { padding: 12px 16px; border-radius: 8px; max-width: 88%; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+        .message.user { background: #2962ff; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .message.bot { background: #2a2e3d; color: #e1e4ea; align-self: flex-start; border-left: 4px solid #00b0ff; border-bottom-left-radius: 2px; }
 
-  .low-stock { background: #12293a; border-radius: 10px; padding: 14px; margin-top: 14px; }
-  .low-stock h3 { color: #f0d9c8; font-size: 13px; margin: 0 0 10px 0; }
-  .stock-row { display: flex; justify-content: space-between; color: #f0d9c8; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #2a4356; }
-  .stock-row span:last-child { color: #d99e79; font-weight: 600; }
+        .tag-badge { font-size: 10px; font-weight: 700; background: #131722; color: #00b0ff; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-top: 8px; border: 1px solid #363c4e; }
 
-  .chatpanel { flex: 1; background: #4a4d5e; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
-  .header { background: #12293a; color: #f0d9c8; padding: 18px 24px; }
-  .header h1 { font-size: 18px; margin: 0; color: #f0d9c8; }
-  .header .sub { font-size: 12px; opacity: 0.7; margin-top: 2px; color: #d99e79; }
-  .status-dot { width: 8px; height: 8px; background: #d99e79; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .chat-input-area { padding: 14px; border-top: 1px solid #2a2e3d; display: flex; gap: 10px; background: #131722; }
+        .chat-input-area input { flex: 1; background: #1e222d; border: 1px solid #2a2e3d; color: #fff; padding: 12px; border-radius: 6px; outline: none; font-size: 14px; }
+        .chat-input-area input:focus { border-color: #2962ff; }
 
-  .messages { flex: 1; padding: 20px; overflow-y: auto; background: #4a4d5e; }
-  .msg { max-width: 80%; margin-bottom: 14px; display: flex; flex-direction: column; }
-  .msg.user { margin-left: auto; align-items: flex-end; }
-  .msg.bot { margin-right: auto; align-items: flex-start; }
-  .bubble { padding: 12px 16px; border-radius: 14px; line-height: 1.4; font-size: 14px; }
-  .msg.user .bubble { background: #12293a; color: #f0d9c8; border-bottom-right-radius: 4px; }
-  .msg.bot .bubble { background: #a86f5e; color: #fff; border-bottom-left-radius: 4px; }
-
-  .routing-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 5px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
-  .routing-tag.sql { background: #12293a; color: #d99e79; }
-  .routing-tag.kb { background: #d99e79; color: #12293a; }
-  .routing-tag.none { background: #6b1f3a; color: #fbe2ea; }
-
-  .thinking { display: flex; gap: 4px; padding: 12px 16px; }
-  .thinking span { width: 6px; height: 6px; background: #f0d9c8; border-radius: 50%; animation: bounce 1.2s infinite; }
-  .thinking span:nth-child(2) { animation-delay: 0.2s; }
-  .thinking span:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
-
-  .input-row { display: flex; padding: 16px; border-top: 1px solid #3a3d4d; background: #4a4d5e; gap: 10px; }
-  .input-row input { flex: 1; padding: 12px 16px; border: 1px solid #6b6e7e; background: #3a3d4d; color: #f0d9c8; border-radius: 24px; font-size: 14px; outline: none; }
-  .input-row input::placeholder { color: #9a9daa; }
-  .input-row input:focus { border-color: #d99e79; }
-  .input-row button { background: #d99e79; color: #12293a; border: none; padding: 0 22px; border-radius: 24px; cursor: pointer; font-size: 14px; font-weight: 700; }
-  .input-row button:hover { background: #c98d68; }
-  .input-row button:disabled { background: #6b6e7e; color: #ccc; cursor: not-allowed; }
-
-  .suggestions { padding: 0 16px 12px; display: flex; gap: 8px; flex-wrap: wrap; background: #4a4d5e; }
-  .suggestions button { background: #3a3d4d; border: 1px solid #6b6e7e; color: #f0d9c8; font-size: 11px; padding: 6px 10px; border-radius: 16px; cursor: pointer; }
-  .suggestions button:hover { background: #a86f5e; color: #fff; }
-</style>
+        .stock-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        .stock-table th, .stock-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #2a2e3d; }
+        .stock-table th { color: #787b86; font-size: 11px; text-transform: uppercase; }
+    </style>
 </head>
 <body>
 
-<div class="layout">
-  <div class="dashboard">
-    <h2>M&P Studio</h2>
-    <div class="tagline">Live status across pharma, telecom, logistics and support</div>
+    <div class="sidebar">
+        <div>
+            <h2 style="color: #fff; font-size: 20px; font-weight: 800; margin-bottom: 4px;">M&P Studio AI</h2>
+            <p style="font-size: 12px; color: #787b86;">Enterprise AI & Data Platform</p>
+        </div>
 
-    <div class="kpis" id="kpis"></div>
+        <div>
+            <p style="font-size: 11px; color: #787b86; margin-bottom: 8px; font-weight: 700; text-transform: uppercase;">Search Chat & Data History</p>
+            <div class="search-box">
+                <input type="text" id="chatSearchInput" placeholder="Search conversations..." onkeypress="handleSearchKeyPress(event)">
+                <button class="btn" onclick="searchChatHistory()">Search</button>
+            </div>
+        </div>
 
-    <div class="charts">
-      <div class="chart-box">
-        <h3>Orders by Status</h3>
-        <canvas id="orderStatusChart"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Support Tickets</h3>
-        <canvas id="supportChart"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Pharma Sales by Rep</h3>
-        <canvas id="pharmaSalesChart"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Telecom Sales by Rep</h3>
-        <canvas id="telecomSalesChart"></canvas>
-      </div>
+        <div style="margin-top: auto; padding-top: 15px; border-top: 1px solid #2a2e3d;">
+            <p style="font-size: 12px; color: #787b86;">Ollama Status: <span style="color: #26a69a; font-weight: 700;">Connected (llama3.2:3b)</span></p>
+        </div>
     </div>
 
-    <div class="low-stock" id="lowStock">
-      <h3>Low Stock Alert</h3>
+    <div class="main-content">
+        <div class="header">
+            <h3 style="color: #fff; font-size: 17px;">Operational Analytics Workstation</h3>
+            <div class="user-info">
+                <button class="btn btn-pdf" onclick="exportPDFReport()">📸 Download Graphical PDF Report</button>
+                <span id="userName" style="font-weight: 700; color: #2962ff;">Syed Zain Ali Zaidi</span>
+                <button class="btn btn-danger" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <div class="dashboard-body">
+            <div id="pdf-export-region">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="color: #fff; font-size: 18px; font-weight: 700;">Executive Performance Summary</h2>
+                    <span style="font-size: 12px; color: #787b86;" id="reportDate"></span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="card">
+                        <div class="card-title">Total Orders</div>
+                        <div class="card-value" id="valOrders">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Support Tickets</div>
+                        <div class="card-value" id="valTickets">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Field Visits Logged</div>
+                        <div class="card-value" id="valVisits">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Total Revenue</div>
+                        <div class="card-value" id="valRevenue">Rs. 0</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+
+                <div class="card" style="margin-top: 15px;">
+                    <div class="card-title">Low Stock Alerts (< 50 Units)</div>
+                    <table class="stock-table">
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Location</th>
+                                <th>Available Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowStockBody">
+                            <tr><td colspan="3" style="color: #787b86;">Loading stock data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="chat-section">
+                <div class="chat-header">
+                    <span>🤖 AI Assistant & Data Query Agent</span>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot">
+                        Hi Syed Zain, I can answer questions about your department's orders, shipments, sales, support tickets, field visits, and warehouse stock. Ask away.
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="userInput" placeholder="Type prompt (e.g. show telecom sales performance)..." onkeypress="handleKeyPress(event)">
+                    <button class="btn" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div class="chatpanel">
-    <div class="header">
-      <h1>M&P Studio AI</h1>
-      <div class="sub"><span class="status-dot"></span>Connected — running locally, zero API cost</div>
-    </div>
+    <script>
+        const token = localStorage.getItem("mp_token") || "";
+        const name = localStorage.getItem("mp_name") || "Syed Zain Ali Zaidi";
+        document.getElementById("userName").innerText = name;
+        document.getElementById("reportDate").innerText = `Generated: ${new Date().toLocaleDateString()}`;
 
-    <div class="messages" id="messages">
-      <div class="msg bot">
-        <div class="bubble">Hi, I'm M&P Studio AI. I have access to pharma sales, telecom sales, support tickets, shipments, field visits and warehouse stock. Ask me anything.</div>
-      </div>
-    </div>
+        if (!token) {
+            window.location.href = "login.html";
+        }
 
-    <div class="suggestions">
-      <button onclick="ask('What is the status of order APT-2026005?')">Order status</button>
-      <button onclick="ask('Show me open Samsung support tickets')">Support tickets</button>
-      <button onclick="ask('Show telecom sales performance')">Telecom sales</button>
-      <button onclick="ask('Which products are low on stock?')">Stock levels</button>
-    </div>
+        let salesChartInstance = null;
 
-    <div class="input-row">
-      <input type="text" id="input" placeholder="Ask about any department..." onkeydown="if(event.key==='Enter') send()">
-      <button id="sendBtn" onclick="send()">Send</button>
-    </div>
-  </div>
-</div>
+        async function fetchDashboard() {
+            try {
+                const res = await fetch("http://127.0.0.1:8000/dashboard", {
+                    headers: { "x-auth-token": token }
+                });
+                if(!res.ok) {
+                    if (res.status === 401) logout();
+                    return;
+                }
+                const data = await res.json();
 
-<script>
-const API = 'http://127.0.0.1:8000';
-const messagesEl = document.getElementById('messages');
-const input = document.getElementById('input');
-const sendBtn = document.getElementById('sendBtn');
+                document.getElementById("valOrders").innerText = data.totals.total_orders;
+                document.getElementById("valTickets").innerText = data.totals.total_tickets;
+                document.getElementById("valVisits").innerText = data.totals.total_visits;
+                document.getElementById("valRevenue").innerText = `Rs. ${data.totals.total_revenue.toLocaleString()}`;
 
-const chartColors = ['#d99e79', '#a86f5e', '#12293a', '#f0d9c8', '#6b1f3a', '#4a4d5e'];
+                renderChart(data.pharma_sales, data.telecom_sales);
+                renderLowStockTable(data.low_stock);
+            } catch (err) {
+                console.error("Error loading dashboard:", err);
+            }
+        }
 
-function baseOptions() {
-  return {
-    plugins: { legend: { labels: { color: '#f0d9c8', font: { size: 10 } } } },
-    scales: {
-      x: { ticks: { color: '#f0d9c8', font: { size: 9 } }, grid: { color: '#2a4356' } },
-      y: { ticks: { color: '#f0d9c8', font: { size: 9 } }, grid: { color: '#2a4356' } }
-    }
-  };
-}
+        function renderChart(pharma, telecom) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            
+            const labels = [...(pharma || []).map(p => p.rep_name), ...(telecom || []).map(t => t.rep_name)];
+            const values = [...(pharma || []).map(p => p.revenue), ...(telecom || []).map(t => t.revenue)];
 
-async function loadDashboard() {
-  const res = await fetch(`${API}/dashboard`);
-  const data = await res.json();
+            if (salesChartInstance) salesChartInstance.destroy();
 
-  const kpis = document.getElementById('kpis');
-  kpis.innerHTML = `
-    <div class="kpi"><div class="num">${data.totals.total_orders}</div><div class="label">Total Orders</div></div>
-    <div class="kpi"><div class="num">${data.totals.total_tickets}</div><div class="label">Support Tickets</div></div>
-    <div class="kpi"><div class="num">${data.totals.total_visits}</div><div class="label">Field Visits</div></div>
-    <div class="kpi"><div class="num">Rs ${(data.totals.total_revenue / 1000).toFixed(0)}k</div><div class="label">Total Revenue</div></div>
-  `;
+            salesChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['No Data'],
+                    datasets: [{
+                        label: 'Revenue (PKR)',
+                        data: values.length ? values : [0],
+                        backgroundColor: '#2962ff',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { labels: { color: '#ffffff', font: { weight: 'bold' } } } 
+                    },
+                    scales: {
+                        x: { ticks: { color: '#787b86' }, grid: { color: '#2a2e3d' } },
+                        y: { ticks: { color: '#787b86' }, grid: { color: '#2a2e3d' } }
+                    }
+                }
+            });
+        }
 
-  new Chart(document.getElementById('orderStatusChart'), {
-    type: 'doughnut',
-    data: {
-      labels: data.order_status.map(r => r.status),
-      datasets: [{ data: data.order_status.map(r => r.count), backgroundColor: chartColors }]
-    },
-    options: baseOptions()
-  });
+        function renderLowStockTable(stockItems) {
+            const tbody = document.getElementById("lowStockBody");
+            tbody.innerHTML = "";
+            if (!stockItems || stockItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="color: #787b86;">No low stock alerts.</td></tr>`;
+                return;
+            }
+            stockItems.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td style="font-weight: 600; color: #fff;">${item.product_name}</td>
+                    <td style="color: #787b86;">${item.warehouse_location}</td>
+                    <td style="color: #e53935; font-weight: 700;">${item.quantity_available} units</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
 
-  new Chart(document.getElementById('supportChart'), {
-    type: 'doughnut',
-    data: {
-      labels: data.support_status.map(r => r.status),
-      datasets: [{ data: data.support_status.map(r => r.count), backgroundColor: chartColors }]
-    },
-    options: baseOptions()
-  });
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const text = input.value.trim();
+            if (!text) return;
 
-  new Chart(document.getElementById('pharmaSalesChart'), {
-    type: 'bar',
-    data: {
-      labels: data.pharma_sales.map(r => r.rep_name),
-      datasets: [{ data: data.pharma_sales.map(r => r.revenue), backgroundColor: '#d99e79' }]
-    },
-    options: { ...baseOptions(), plugins: { legend: { display: false } } }
-  });
+            appendMessage(text, "user");
+            input.value = "";
 
-  new Chart(document.getElementById('telecomSalesChart'), {
-    type: 'bar',
-    data: {
-      labels: data.telecom_sales.map(r => r.rep_name),
-      datasets: [{ data: data.telecom_sales.map(r => r.revenue), backgroundColor: '#a86f5e' }]
-    },
-    options: { ...baseOptions(), plugins: { legend: { display: false } } }
-  });
+            try {
+                const res = await fetch("http://127.0.0.1:8000/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-auth-token": token
+                    },
+                    body: JSON.stringify({ message: text })
+                });
 
-  const lowStock = document.getElementById('lowStock');
-  lowStock.innerHTML = '<h3>Low Stock Alert</h3>' + data.low_stock.map(item => `
-    <div class="stock-row">
-      <span>${item.product_name} — ${item.warehouse_location}</span>
-      <span>${item.quantity_available} units</span>
-    </div>
-  `).join('');
-}
+                const data = await res.json();
+                const reply = data.answer || data.response || data.message || "No response received.";
+                appendMessage(reply, "bot", data.routing);
+            } catch (err) {
+                appendMessage("Error communicating with AI backend server.", "bot");
+            }
+        }
 
-function addMessage(text, sender, routing) {
-  const msg = document.createElement('div');
-  msg.className = `msg ${sender}`;
+        async function searchChatHistory() {
+            const query = document.getElementById("chatSearchInput").value.trim();
+            if (!query) return;
 
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.textContent = text;
-  msg.appendChild(bubble);
+            try {
+                const res = await fetch(`http://127.0.0.1:8000/search-history?q=${encodeURIComponent(query)}`, {
+                    headers: { "x-auth-token": token }
+                });
+                const data = await res.json();
+                
+                if (data.results && data.results.length > 0) {
+                    let formatted = `Found ${data.results.length} matched historical turn(s) for '${query}':\n\n`;
+                    data.results.forEach(r => {
+                        formatted += `• Prompt: ${r.q}\n  Answer: ${r.a}\n\n`;
+                    });
+                    appendMessage(formatted, "bot", "CHAT_HISTORY_SEARCH");
+                } else {
+                    appendMessage(`No chat history found matching query '${query}'.`, "bot", "CHAT_HISTORY_SEARCH");
+                }
+            } catch (err) {
+                appendMessage("Failed to query chat history.", "bot");
+            }
+        }
 
-  if (routing) {
-    const tag = document.createElement('div');
-    const routingClass = routing.includes('structured') ? 'sql' : routing === 'no_match' ? 'none' : 'kb';
-    tag.className = `routing-tag ${routingClass}`;
-    tag.textContent = routing.includes('structured') ? routing.replace('structured_query ', '🗄️ ') : routing === 'no_match' ? 'No Match' : '📚 ' + routing;
-    msg.appendChild(tag);
-  }
+        function appendMessage(text, sender, tag = "") {
+            const container = document.getElementById("chatMessages");
+            const div = document.createElement("div");
+            div.className = `message ${sender}`;
+            
+            let html = text;
+            if (tag) {
+                html += `<br><span class="tag-badge">SOURCE: ${tag.toUpperCase()}</span>`;
+            }
+            div.innerHTML = html;
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
 
-  messagesEl.appendChild(msg);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-}
+        function handleKeyPress(e) {
+            if (e.key === "Enter") sendMessage();
+        }
 
-function showThinking() {
-  const msg = document.createElement('div');
-  msg.className = 'msg bot';
-  msg.id = 'thinking-indicator';
-  msg.innerHTML = '<div class="bubble thinking"><span></span><span></span><span></span></div>';
-  messagesEl.appendChild(msg);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-}
+        function handleSearchKeyPress(e) {
+            if (e.key === "Enter") searchChatHistory();
+        }
 
-function removeThinking() {
-  const el = document.getElementById('thinking-indicator');
-  if (el) el.remove();
-}
+        function exportPDFReport() {
+            const element = document.getElementById("pdf-export-region");
+            const options = {
+                margin: 0.2,
+                filename: `MP_Studio_Analytics_${new Date().toISOString().slice(0,10)}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, backgroundColor: '#1e222d', logging: false, useCORS: true },
+                jsPDF: { unit: 'in', format: 'a3', orientation: 'landscape' }
+            };
+            html2pdf().set(options).from(element).save();
+        }
 
-async function send() {
-  const text = input.value.trim();
-  if (!text) return;
+        function logout() {
+            fetch("http://127.0.0.1:8000/logout", {
+                method: "POST",
+                headers: { "x-auth-token": token }
+            });
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
 
-  addMessage(text, 'user');
-  input.value = '';
-  sendBtn.disabled = true;
-  showThinking();
-
-  try {
-    const res = await fetch(`${API}/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text })
-    });
-    const data = await res.json();
-    removeThinking();
-    addMessage(data.answer, 'bot', data.source);
-  } catch (err) {
-    removeThinking();
-    addMessage('Error reaching the backend. Make sure the FastAPI server is running.', 'bot');
-  }
-
-  sendBtn.disabled = false;
-  input.focus();
-}
-
-function ask(text) {
-  input.value = text;
-  send();
-}
-
-loadDashboard();
-</script>
-
+        fetchDashboard();
+    </script>
 </body>
 </html>
